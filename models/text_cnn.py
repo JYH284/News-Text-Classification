@@ -53,13 +53,14 @@ class TextCNN(nn.Module):
         # 添加通道维度 [batch_size, 1, seq_len, embedding_dim]
         x = x.unsqueeze(1)
         
-        # 卷积 + 池化
         conv_outputs = []
         for conv in self.convs:
             # 卷积 [batch_size, num_filters, seq_len - filter_size + 1, 1]
             conv_out = F.relu(conv(x))
-            # 全局最大池化 [batch_size, num_filters]
-            pool_out = F.max_pool2d(conv_out, (conv_out.size(2), 1)).squeeze()
+            # 全局最大池化，输出形状 [batch_size, num_filters, 1, 1]
+            pool_out = F.max_pool2d(conv_out, (conv_out.size(2), 1))
+            # 展平为 [batch_size, num_filters]（使用 view 兼容 batch_size=1）
+            pool_out = pool_out.view(pool_out.size(0), -1)
             conv_outputs.append(pool_out)
         
         # 拼接所有卷积核的输出 [batch_size, num_filters * len(filter_sizes)]

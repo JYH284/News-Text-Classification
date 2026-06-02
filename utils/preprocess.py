@@ -2,6 +2,7 @@
 import re
 import jieba
 import pickle
+import torch   # 新增导入
 from collections import Counter
 from torch.utils.data import Dataset, DataLoader
 
@@ -33,9 +34,17 @@ def build_vocab(texts, min_freq=5):
     """
     # 统计词频
     word_freq = Counter()
-    for text in texts:
+    total = len(texts)
+    print(f"开始构建词汇表，共 {total} 条文本...")
+    
+    for idx, text in enumerate(texts):
+        # 每处理5000条打印一次进度
+        if idx % 5000 == 0 and idx > 0:
+            print(f"  进度: {idx}/{total} ({100*idx/total:.1f}%)")
         words = tokenize(clean_text(text))
         word_freq.update(words)
+    
+    print(f"  进度: {total}/{total} (100%)，词频统计完成，开始过滤低频词...")
     
     # 过滤低频词并建立词汇表
     # 特殊token: <PAD>填充, <UNK>未知词
@@ -78,4 +87,5 @@ class NewsDataset(Dataset):
         text = self.texts[idx]
         label = self.labels[idx]
         sequence = text_to_sequence(text, self.word2idx, self.max_len)
-        return sequence, label
+        # 修改：返回 torch 张量，而不是 Python 列表
+        return torch.tensor(sequence, dtype=torch.long), torch.tensor(label, dtype=torch.long)
